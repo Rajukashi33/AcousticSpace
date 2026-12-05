@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AcousticSpace — Monochrome Reverb, Cut & Split-Band 20–60Hz Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              panel: '#121215',
+              card: '#18181c',
+              border: '#27272a',
+              muted: '#a1a1aa',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #09090b;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    /* Monochrome Studio Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 24px;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #27272a;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #09090b;
+      margin-top: -6.5px;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+      background: #e4e4e7;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #27272a;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #09090b;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"]:focus {
+      outline: none;
+    }
+
+    .glass-panel {
+      background: #121215;
+      border: 1px solid #27272a;
+    }
+
+    .reset-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 0.5rem;
+      background-color: #121215;
+      border: 1px solid #27272a;
+      color: #a1a1aa;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .reset-icon-btn:hover {
+      color: #ffffff;
+      border-color: #71717a;
+      background-color: #27272a;
+    }
+
+    .reset-icon-btn:active svg {
+      transform: rotate(-180deg);
+    }
+
+    .reset-icon-btn svg {
+      transition: transform 0.22s ease;
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-white min-h-screen flex flex-col font-sans antialiased selection:bg-white selection:text-black">
+
+  <!-- Sticky Monochrome Studio Header -->
+  <header class="border-b border-studio-border bg-studio-panel/95 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white text-black flex items-center justify-center shadow-md shrink-0">
+          <!-- Architectural Arch + Waveform SVG Mark -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 20V11a7 7 0 0114 0v9"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h3l2-4 3 8 2.5-6 1.5 2H21"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            AcousticSpace
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-studio-card text-studio-muted border border-studio-border tracking-wider">STUDIO</span>
+          </h1>
+          <p class="text-xs text-studio-muted">Hall Reverb, Cut Tool, Split-Band 20–60Hz Sub-Bass & Booster</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button id="loadDemoBtn" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-studio-card hover:bg-neutral-800 text-neutral-200 border border-studio-border transition flex items-center gap-1.5" title="Generate built-in offline stereo melody with sub-bass">
+          <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Test Sample</span>
+        </button>
+
+        <button id="globalResetBtn" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-studio-card hover:bg-neutral-800 text-neutral-200 border border-studio-border transition flex items-center gap-1.5" title="Reset all effects & controls to default">
+          <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"></path>
+          </svg>
+          <span class="hidden sm:inline">Reset All</span>
+        </button>
+
+        <button id="exportBtn" type="button" disabled class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white hover:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed text-black shadow-lg transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+          </svg>
+          <span id="exportBtnText">Export WAV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Non-Blocking Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Studio Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Section 1: Audio Source, Interactive Waveform & Cut/Trim -->
+    <section class="glass-panel rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-full bg-studio-card border border-studio-border text-white text-xs flex items-center justify-center font-mono">1</span>
+          Audio Source & Cut
+          <span class="text-xs font-normal text-studio-muted">(Upload & Trim Range)</span>
+        </h2>
+
+        <div class="flex items-center gap-2">
+          <label for="audioFileInput" class="cursor-pointer px-3.5 py-2 rounded-xl bg-studio-card hover:bg-neutral-800 border border-studio-border text-xs sm:text-sm font-medium text-white transition flex items-center gap-2">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"></path>
+            </svg>
+            <span>Upload Audio</span>
+          </label>
+          <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Dropzone / Active Player Container -->
+      <div id="dropZone" class="relative rounded-xl border border-dashed border-studio-border bg-studio-bg hover:border-white/50 transition-all overflow-hidden">
+
+        <!-- Empty State -->
+        <div id="emptyState" class="py-10 px-4 text-center flex flex-col items-center justify-center">
+          <div class="w-12 h-12 rounded-2xl bg-studio-card border border-studio-border flex items-center justify-center mb-3 text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+          </div>
+          <p class="text-sm sm:text-base font-medium text-white">Drag & drop an audio file here, or click "Upload Audio"</p>
+          <p class="text-xs text-studio-muted mt-1">
+            Supports MP3, WAV, M4A, OGG, FLAC, AAC • Or click
+            <button id="emptyDemoTrigger" type="button" class="text-white underline hover:text-neutral-300 font-medium">Test Sample</button>
+            to start immediately
+          </p>
+        </div>
+
+        <!-- Loaded Waveform & Trim Player -->
+        <div id="playerSection" class="hidden p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 truncate max-w-full">
+              <span class="px-2 py-0.5 rounded bg-white text-black font-mono text-[11px] font-semibold tracking-wide">LOADED</span>
+              <span id="fileNameDisplay" class="font-medium text-white truncate">audio.mp3</span>
+            </div>
+            <div class="font-mono text-xs text-studio-muted">
+              <span id="currentTimeDisplay" class="text-white">00:00</span> / <span id="durationDisplay">00:00</span>
+            </div>
+          </div>
+
+          <!-- Interactive Touch-Locked Waveform Canvas -->
+          <div id="waveformWrapper" style="touch-action: none;" class="relative w-full h-32 sm:h-36 rounded-xl bg-studio-panel border border-studio-border overflow-hidden cursor-pointer select-none" title="Drag white Start/End handles to cut or tap anywhere to seek">
+            <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Precision Cut / Trim Controls -->
+          <div class="rounded-xl bg-studio-card border border-studio-border p-3.5 sm:p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs font-medium text-white">
+                <svg class="w-4 h-4 text-studio-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="6" cy="6" r="3"></circle>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                  <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                  <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+                </svg>
+                <span>Cut Selection</span>
+                <span id="trimDurationBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-studio-panel border border-studio-border text-neutral-200">Selected: 00:00.00</span>
+              </div>
+
+              <!-- Reset Cut Button -->
+              <button id="resetTrimBtn" type="button" class="reset-icon-btn" title="Reset Cut Range to Full Track">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px] font-mono">
+                  <span class="text-studio-muted">START CUT</span>
+                  <span id="trimStartDisplay" class="text-white">00:00.00</span>
+                </div>
+                <input id="trimStartSlider" type="range" min="0" max="1" step="0.01" value="0" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px] font-mono">
+                  <span class="text-studio-muted">END CUT</span>
+                  <span id="trimEndDisplay" class="text-white">00:00.00</span>
+                </div>
+                <input id="trimEndSlider" type="range" min="0" max="1" step="0.01" value="1" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Transport Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex items-center gap-2.5">
+              <button id="playPauseBtn" type="button" class="px-5 py-2.5 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-sm flex items-center gap-2 shadow transition">
+                <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                  <rect x="6" y="4" width="4" height="16"></rect>
+                  <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+                <span id="playPauseText">Play</span>
+              </button>
+
+              <button id="stopBtn" type="button" class="p-2.5 rounded-xl bg-studio-card hover:bg-neutral-800 border border-studio-border text-neutral-300 hover:text-white transition" title="Stop & Return to Start Cut">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <rect x="5" y="5" width="14" height="14" rx="2"></rect>
+                </svg>
+              </button>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-studio-muted cursor-pointer select-none">
+              <input id="loopCheckbox" type="checkbox" checked class="rounded border-studio-border bg-studio-card accent-white w-4 h-4" />
+              <span>Loop Selected Cut</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Acoustic Space Presets (None, Concert Hall, Cathedral) -->
+    <section class="glass-panel rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-full bg-studio-card border border-studio-border text-white text-xs flex items-center justify-center font-mono">2</span>
+          Acoustic Space Effect
+          <span class="hidden sm:inline text-xs font-normal text-studio-muted">(Preserves Speed, Sub-Bass & Volume Boost)</span>
+        </h2>
+
+        <!-- Reset Acoustic Space Preset to Default -->
+        <button id="resetPresetBtn" type="button" class="reset-icon-btn" title="Reset Acoustic Space to Default (Concert Hall)">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div id="presetGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Preset: None -->
+        <button type="button" data-preset="none" class="preset-btn p-4 rounded-xl border border-studio-border bg-studio-card hover:border-neutral-500 text-left transition flex items-center gap-3.5">
+          <div class="w-9 h-9 rounded-lg bg-studio-panel border border-studio-border flex items-center justify-center text-studio-muted shrink-0 preset-icon">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold text-neutral-200 preset-title">None</div>
+            <div class="text-[11px] text-studio-muted preset-sub">Dry unreverberated audio</div>
+          </div>
+        </button>
+
+        <!-- Preset: Concert Hall -->
+        <button type="button" data-preset="hall" class="preset-btn active-preset p-4 rounded-xl border border-white bg-white/10 text-left transition flex items-center gap-3.5">
+          <div class="w-9 h-9 rounded-lg bg-white text-black flex items-center justify-center shrink-0 preset-icon">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 10h16M6 10v11M10 10v11M14 10v11M18 10v11M12 3l9 7H3l9-7z"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold text-white preset-title">Concert Hall</div>
+            <div class="text-[11px] text-neutral-300 preset-sub">Rich, warm 2.8s hall</div>
+          </div>
+        </button>
+
+        <!-- Preset: Cathedral -->
+        <button type="button" data-preset="cathedral" class="preset-btn p-4 rounded-xl border border-studio-border bg-studio-card hover:border-neutral-500 text-left transition flex items-center gap-3.5">
+          <div class="w-9 h-9 rounded-lg bg-studio-panel border border-studio-border flex items-center justify-center text-studio-muted shrink-0 preset-icon">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4M10 4h4M6 21V11l6-5 6 5v10M9 21v-5a3 3 0 016 0v5"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold text-neutral-200 preset-title">Cathedral</div>
+            <div class="text-[11px] text-studio-muted preset-sub">Deep 5.5s grand decay</div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 3: Speed/Pitch, Split-Band 20–60Hz Sub-Bass Booster & Volume Booster -->
+    <section class="glass-panel rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-full bg-studio-card border border-studio-border text-white text-xs flex items-center justify-center font-mono">3</span>
+          Speed / Pitch, Split-Band 20–60Hz Sub-Bass & Volume Booster
+          <span class="hidden sm:inline text-xs font-normal text-studio-muted">(Zero Vocal Ducking • -0.5 dB Limiter)</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Speed & Pitch Card -->
+        <div class="bg-studio-card border border-studio-border rounded-xl p-4 space-y-3">
+          <div class="flex justify-between items-center gap-2">
+            <label for="speedSlider" class="text-sm font-medium text-white flex items-center gap-2 truncate">
+              <svg class="w-4 h-4 text-studio-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>Speed & Pitch</span>
+            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="speedValue" class="text-xs font-mono px-2 py-0.5 rounded bg-white text-black font-semibold">1.00x</span>
+              <button id="resetSpeedBtn" type="button" class="reset-icon-btn" title="Reset Speed & Pitch to 1.00x">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <input id="speedSlider" type="range" min="0.50" max="1.50" step="0.01" value="1.00" class="w-full" />
+          <div class="flex justify-between text-[11px] text-studio-muted font-mono">
+            <span>0.50x</span>
+            <span>1.00x</span>
+            <span>1.50x</span>
+          </div>
+        </div>
+
+        <!-- Split-Band 20–60 Hz Sub-Bass Booster Card -->
+        <div class="bg-studio-card border border-studio-border rounded-xl p-4 space-y-3">
+          <div class="flex justify-between items-center gap-2">
+            <label for="bassSlider" class="text-sm font-medium text-white flex items-center gap-2 truncate" title="Split-band 20–60 Hz sub-bass boost with dedicated saturation & compression so vocals never dip">
+              <svg class="w-4 h-4 text-studio-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 18v-5M9 18V8M14 18v-8M19 18V6"></path>
+              </svg>
+              <span>Sub-Bass (20–60Hz)</span>
+            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="bassValue" class="text-xs font-mono px-2 py-0.5 rounded bg-white text-black font-semibold">+0.0 dB</span>
+              <button id="resetBassBtn" type="button" class="reset-icon-btn" title="Reset 20–60Hz Sub-Bass Booster to 0.0 dB">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <input id="bassSlider" type="range" min="0" max="12" step="0.5" value="0" class="w-full" />
+          <div class="flex justify-between text-[11px] text-studio-muted font-mono">
+            <span>0 dB</span>
+            <span>+6 dB</span>
+            <span>+12 dB</span>
+          </div>
+        </div>
+
+        <!-- Clean Volume Booster Card -->
+        <div class="bg-studio-card border border-studio-border rounded-xl p-4 space-y-3">
+          <div class="flex justify-between items-center gap-2">
+            <label for="boostSlider" class="text-sm font-medium text-white flex items-center gap-2 truncate">
+              <svg class="w-4 h-4 text-studio-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+              </svg>
+              <span>Volume Booster</span>
+            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="boostValue" class="text-xs font-mono px-2 py-0.5 rounded bg-white text-black font-semibold">100%</span>
+              <button id="resetBoostBtn" type="button" class="reset-icon-btn" title="Reset Volume Booster to 100%">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <input id="boostSlider" type="range" min="100" max="300" step="5" value="100" class="w-full" />
+          <div class="flex justify-between text-[11px] text-studio-muted font-mono">
+            <span>100%</span>
+            <span>200%</span>
+            <span>300%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Studio Footer -->
+  <footer class="border-t border-studio-border py-4 px-6 text-center text-xs text-studio-muted">
+    100% Local Web Audio DSP • Split-Band 20–60Hz Sub-Bass (Zero Vocal Ducking) & -0.5 dB Limiter • 16-bit Stereo WAV Export
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Core Web Audio State
+      let audioCtx = null;
+      let audioBuffer = null;
+      let sourceNode = null;
+      let analyserNode = null;
+
+      // Live DSP Graph Nodes
+      let dryGainNode = null;
+      let wetGainNode = null;
+      let preDelayNode = null;
+      let convolverNode = null;
+      let toneFilterNode = null;
+      let reverbSumNode = null;
+
+      // Split-Band Crossover & Sub-Bass Protection Nodes
+      let subLowPassNode = null;
+      let subPeakEQNode = null;
+      let subSoftClipperNode = null;
+      let subCompressorNode = null;
+      let highPassMidsNode = null;
+      let bandSumNode = null;
+
+      // Master Volume Booster & Safety Limiter
+      let boostGainNode = null;
+      let masterLimiterNode = null;
+
+      // Shared Soft-Clipper Curve Cache
+      let cachedSoftClipCurve = null;
+
+      // Playback & Visualization State
+      let isPlaying = false;
+      let startTime = 0;
+      let pauseOffset = 0;
+      let currentFileName = 'processed_audio';
+      let waveformPeaks = [];
+      let animationFrameId = null;
+
+      // Trim / Cut State (seconds)
+      let trimStart = 0;
+      let trimEnd = 0;
+      let activeDragHandle = null; // 'start' | 'end' | null
+      let suppressNextCanvasClick = false;
+      const MIN_TRIM_GAP = 0.05;
+
+      // Acoustic Space Presets (None, Concert Hall, Cathedral)
+      const PRESETS = {
+        none:      { mix: 0,  decay: 0.2, predelay: 0,  tone: 16000 },
+        hall:      { mix: 45, decay: 2.8, predelay: 35, tone: 6500  },
+        cathedral: { mix: 62, decay: 5.5, predelay: 65, tone: 4800  }
+      };
+
+      // Independent Studio Parameters
+      const params = {
+        preset: 'hall',
+        mix: 0.45,
+        decay: 2.8,
+        predelay: 0.035,
+        tone: 6500,
+        bassDb: 0.0,
+        speed: 1.0,
+        boost: 1.0
+      };
+
+      // DOM References
+      const audioFileInput = document.getElementById('audioFileInput');
+      const dropZone = document.getElementById('dropZone');
+      const emptyState = document.getElementById('emptyState');
+      const playerSection = document.getElementById('playerSection');
+      const fileNameDisplay = document.getElementById('fileNameDisplay');
+      const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+      const durationDisplay = document.getElementById('durationDisplay');
+      const visualizerCanvas = document.getElementById('visualizerCanvas');
+      const waveformWrapper = document.getElementById('waveformWrapper');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playPauseText = document.getElementById('playPauseText');
+      const stopBtn = document.getElementById('stopBtn');
+      const loopCheckbox = document.getElementById('loopCheckbox');
+      const exportBtn = document.getElementById('exportBtn');
+      const exportBtnText = document.getElementById('exportBtnText');
+      const loadDemoBtn = document.getElementById('loadDemoBtn');
+      const emptyDemoTrigger = document.getElementById('emptyDemoTrigger');
+      const globalResetBtn = document.getElementById('globalResetBtn');
+
+      // Trim DOM
+      const trimStartSlider = document.getElementById('trimStartSlider');
+      const trimEndSlider = document.getElementById('trimEndSlider');
+      const trimStartDisplay = document.getElementById('trimStartDisplay');
+      const trimEndDisplay = document.getElementById('trimEndDisplay');
+      const trimDurationBadge = document.getElementById('trimDurationBadge');
+      const resetTrimBtn = document.getElementById('resetTrimBtn');
+
+      // Preset DOM
+      const resetPresetBtn = document.getElementById('resetPresetBtn');
+
+      // Speed, Sub-Bass & Volume Boost DOM
+      const speedSlider = document.getElementById('speedSlider');
+      const bassSlider = document.getElementById('bassSlider');
+      const boostSlider = document.getElementById('boostSlider');
+      const speedValue = document.getElementById('speedValue');
+      const bassValue = document.getElementById('bassValue');
+      const boostValue = document.getElementById('boostValue');
+      const resetSpeedBtn = document.getElementById('resetSpeedBtn');
+      const resetBassBtn = document.getElementById('resetBassBtn');
+      const resetBoostBtn = document.getElementById('resetBoostBtn');
+
+      const toastContainer = document.getElementById('toastContainer');
+
+      /**
+       * Monochrome non-blocking toast message
+       */
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const borderClass = type === 'error' ? 'border-white' : 'border-studio-border';
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl bg-studio-card border ${borderClass} text-white text-xs sm:text-sm shadow-2xl flex items-center justify-between gap-3 transition-all duration-200`;
+        toast.innerHTML = `
+          <span class="leading-snug">${message}</span>
+          <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-white' : 'bg-neutral-400'} shrink-0"></span>
+        `;
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 220);
+        }, 2800);
+      }
+
+      /**
+       * Initialize or resume Web Audio context on user gesture
+       */
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+          setupAudioGraph();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      /**
+       * Smooth tanh soft-saturation WaveShaper curve for sub-bass transient control.
+       * Linear near 0 (unity gain, zero coloration at 0 dB boost) and gently rounds
+       * peaks approaching +/-0.85 so boosted sub-bass stays dense and warm.
+       */
+      function getSoftClipperCurve() {
+        if (cachedSoftClipCurve) return cachedSoftClipCurve;
+        const samples = 4096;
+        const curve = new Float32Array(samples);
+        const drive = 1.25;
+        const norm = Math.tanh(drive);
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / (samples - 1) - 1;
+          curve[i] = Math.tanh(x * drive) / norm;
+        }
+        cachedSoftClipCurve = curve;
+        return curve;
+      }
+
+      /**
+       * Configure Split-Band 20–60 Hz Sub-Bass & Clean Mids/Highs Crossover Nodes
+       *
+       * Signal flow after Reverb Sum:
+       *   1) Sub-Bass Path:
+       *      reverbSum -> subLowPass (110 Hz, Q=0.707)
+       *                -> subPeakEQ (40 Hz center, Q=0.90, +0..+12 dB)
+       *                -> subSoftClipper (tanh curve, oversample='2x')
+       *                -> subCompressor (threshold=-6 dB, knee=6 dB, ratio=8:1, attack=2 ms, release=65 ms)
+       *                -> bandSum
+       *   2) Clean Mids/Highs Path:
+       *      reverbSum -> highPassMids (110 Hz, Q=0.707) -> bandSum
+       *
+       * Because sub-bass peaks are controlled strictly inside the sub-bass branch
+       * before summing with the untouched >110 Hz mids/highs path, heavy sub-bass
+       * beats never trigger full-band pumping or vocal ducking.
+       */
+      function configureSplitBandNodes(ctx, dbGain) {
+        const subLowPass = ctx.createBiquadFilter();
+        subLowPass.type = 'lowpass';
+        subLowPass.frequency.value = 110;
+        subLowPass.Q.value = 0.707;
+
+        const subPeakEQ = ctx.createBiquadFilter();
+        subPeakEQ.type = 'peaking';
+        subPeakEQ.frequency.value = 40;
+        subPeakEQ.Q.value = 0.90;
+        subPeakEQ.gain.value = dbGain;
+
+        const subSoftClipper = ctx.createWaveShaper();
+        subSoftClipper.curve = getSoftClipperCurve();
+        subSoftClipper.oversample = '2x';
+
+        const subCompressor = ctx.createDynamicsCompressor();
+        subCompressor.threshold.value = -6.0;
+        subCompressor.knee.value = 6.0;
+        subCompressor.ratio.value = 8.0;
+        subCompressor.attack.value = 0.002;
+        subCompressor.release.value = 0.065;
+
+        const highPassMids = ctx.createBiquadFilter();
+        highPassMids.type = 'highpass';
+        highPassMids.frequency.value = 110;
+        highPassMids.Q.value = 0.707;
+
+        const bandSum = ctx.createGain();
+        bandSum.gain.value = 1.0;
+
+        return {
+          subLowPass,
+          subPeakEQ,
+          subSoftClipper,
+          subCompressor,
+          highPassMids,
+          bandSum
+        };
+      }
+
+      /**
+       * Configure Master Safety Brickwall Peak Limiter (-0.5 dB ceiling)
+       */
+      function configureMasterLimiter(compressor) {
+        compressor.threshold.value = -0.5;
+        compressor.knee.value = 0.0;
+        compressor.ratio.value = 20.0;
+        compressor.attack.value = 0.001;
+        compressor.release.value = 0.06;
+      }
+
+      /**
+       * Build persistent live Web Audio DSP graph:
+       * Source -> (Dry Gain + PreDelay->Convolver->Tone->Wet Gain) -> ReverbSum
+       * -> Split-Band Crossover (Sub-Bass 20–60Hz Path || Clean Mids/Highs >110Hz Path)
+       * -> BandSum -> Volume Booster -> Master Safety Limiter (-0.5 dB) -> Analyser -> Destination
+       */
+      function setupAudioGraph() {
+        dryGainNode = audioCtx.createGain();
+        wetGainNode = audioCtx.createGain();
+        preDelayNode = audioCtx.createDelay(1.0);
+        convolverNode = audioCtx.createConvolver();
+        toneFilterNode = audioCtx.createBiquadFilter();
+        reverbSumNode = audioCtx.createGain();
+
+        toneFilterNode.type = 'lowpass';
+        reverbSumNode.gain.value = 1.0;
+
+        // Parallel Dry + Reverb routing
+        dryGainNode.connect(reverbSumNode);
+        preDelayNode.connect(convolverNode);
+        convolverNode.connect(toneFilterNode);
+        toneFilterNode.connect(wetGainNode);
+        wetGainNode.connect(reverbSumNode);
+
+        // Split-Band Crossover & Sub-Bass Protection
+        const split = configureSplitBandNodes(audioCtx, params.bassDb);
+        subLowPassNode = split.subLowPass;
+        subPeakEQNode = split.subPeakEQ;
+        subSoftClipperNode = split.subSoftClipper;
+        subCompressorNode = split.subCompressor;
+        highPassMidsNode = split.highPassMids;
+        bandSumNode = split.bandSum;
+
+        // Branch A: Sub-Bass (20–60 Hz)
+        reverbSumNode.connect(subLowPassNode);
+        subLowPassNode.connect(subPeakEQNode);
+        subPeakEQNode.connect(subSoftClipperNode);
+        subSoftClipperNode.connect(subCompressorNode);
+        subCompressorNode.connect(bandSumNode);
+
+        // Branch B: Clean Mids & Highs (>110 Hz)
+        reverbSumNode.connect(highPassMidsNode);
+        highPassMidsNode.connect(bandSumNode);
+
+        // Master Volume Booster -> Safety Brickwall Limiter (-0.5 dB) -> Analyser -> Output
+        boostGainNode = audioCtx.createGain();
+        masterLimiterNode = audioCtx.createDynamicsCompressor();
+        analyserNode = audioCtx.createAnalyser();
+
+        configureMasterLimiter(masterLimiterNode);
+        analyserNode.fftSize = 256;
+
+        bandSumNode.connect(boostGainNode);
+        boostGainNode.connect(masterLimiterNode);
+        masterLimiterNode.connect(analyserNode);
+        analyserNode.connect(audioCtx.destination);
+
+        updateImpulseResponse();
+        applyParametersToNodes();
+      }
+
+      /**
+       * Generate procedural stereo impulse response for Concert Hall / Cathedral
+       */
+      function createImpulseResponseBuffer(context, decayTime, presetType) {
+        const sampleRate = context.sampleRate;
+        const duration = Math.max(0.2, decayTime);
+        const length = Math.floor(sampleRate * duration);
+        const impulse = context.createBuffer(2, length, sampleRate);
+        const decayPower = presetType === 'cathedral' ? 2.7 : 3.2;
+
+        for (let channel = 0; channel < 2; channel++) {
+          const channelData = impulse.getChannelData(channel);
+          const stereoOffset = channel === 0 ? 1 : -1;
+
+          for (let i = 0; i < length; i++) {
+            const t = i / sampleRate;
+            const progress = i / length;
+            const attackEnv = t < 0.008 ? (t / 0.008) : 1.0;
+            const decayEnv = Math.pow(1 - progress, decayPower);
+            let sample = (Math.random() * 2 - 1) * attackEnv * decayEnv;
+
+            if (i < sampleRate * 0.08 && i % (channel === 0 ? 317 : 353) === 0) {
+              sample += stereoOffset * 0.45 * (1 - progress);
+            }
+            channelData[i] = sample;
+          }
+        }
+        return impulse;
+      }
+
+      function updateImpulseResponse() {
+        if (!audioCtx || !convolverNode) return;
+        convolverNode.buffer = createImpulseResponseBuffer(audioCtx, params.decay, params.preset);
+      }
+
+      /**
+       * Apply live parameter values to Web Audio DSP nodes
+       */
+      function applyParametersToNodes() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (params.preset === 'none' || params.mix <= 0) {
+          dryGainNode.gain.setTargetAtTime(1.0, now, 0.02);
+          wetGainNode.gain.setTargetAtTime(0.0, now, 0.02);
+        } else {
+          const dryLevel = Math.cos(params.mix * 0.5 * Math.PI);
+          const wetLevel = Math.sin(params.mix * 0.5 * Math.PI) * 1.15;
+          dryGainNode.gain.setTargetAtTime(dryLevel, now, 0.02);
+          wetGainNode.gain.setTargetAtTime(wetLevel, now, 0.02);
+        }
+
+        preDelayNode.delayTime.setTargetAtTime(params.predelay, now, 0.02);
+        toneFilterNode.frequency.setTargetAtTime(params.tone, now, 0.02);
+
+        subPeakEQNode.frequency.setTargetAtTime(40, now, 0.02);
+        subPeakEQNode.Q.setTargetAtTime(0.90, now, 0.02);
+        subPeakEQNode.gain.setTargetAtTime(params.bassDb, now, 0.02);
+
+        boostGainNode.gain.setTargetAtTime(params.boost, now, 0.02);
+
+        if (sourceNode && isPlaying) {
+          sourceNode.playbackRate.setTargetAtTime(params.speed, now, 0.02);
+        }
+      }
+
+      /**
+       * Generate built-in 6-second offline stereo melody + sub-bass notes for instant testing
+       */
+      async function generateDemoSynthBuffer() {
+        ensureAudioContext();
+        showToast('Generating built-in test melody...', 'info');
+
+        const duration = 6.0;
+        const sampleRate = audioCtx.sampleRate;
+        const offline = new OfflineAudioContext(2, Math.floor(sampleRate * duration), sampleRate);
+
+        const notes = [
+          261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63,
+          220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 261.63
+        ];
+        const step = 0.35;
+
+        notes.forEach((freq, idx) => {
+          const t0 = idx * step + 0.1;
+          if (t0 >= duration - 0.3) return;
+
+          const osc = offline.createOscillator();
+          const subOsc = offline.createOscillator();
+          const gain = offline.createGain();
+          const pan = offline.createStereoPanner();
+
+          osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, t0);
+
+          // Deep 32–65 Hz sub-bass fundamental so 20–60Hz split-band boost is immediately clear
+          subOsc.type = 'sine';
+          subOsc.frequency.setValueAtTime(freq * 0.125, t0);
+
+          pan.pan.setValueAtTime(idx % 2 === 0 ? -0.35 : 0.35, t0);
+
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(0.24, t0 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0008, Math.min(duration, t0 + 0.65));
+
+          osc.connect(gain);
+          subOsc.connect(gain);
+          gain.connect(pan);
+          pan.connect(offline.destination);
+
+          osc.start(t0);
+          subOsc.start(t0);
+          osc.stop(Math.min(duration, t0 + 0.7));
+          subOsc.stop(Math.min(duration, t0 + 0.7));
+        });
+
+        const rendered = await offline.startRendering();
+        loadAudioBuffer(rendered, 'test_sample.wav');
+      }
+
+      /**
+       * Time formatting helpers
+       */
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function formatPreciseTime(sec) {
+        if (!isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const cs = Math.floor((sec % 1) * 100);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+      }
+
+      /**
+       * Extract waveform amplitude peaks from AudioBuffer
+       */
+      function extractWaveformPeaks(buffer, numBars = 200) {
+        const channelData = buffer.getChannelData(0);
+        const blockSize = Math.max(1, Math.floor(channelData.length / numBars));
+        const peaks = [];
+        for (let i = 0; i < numBars; i++) {
+          let maxVal = 0;
+          const start = i * blockSize;
+          for (let j = 0; j < blockSize; j++) {
+            const val = Math.abs(channelData[start + j] || 0);
+            if (val > maxVal) maxVal = val;
+          }
+          peaks.push(Math.max(0.06, maxVal));
+        }
+        return peaks;
+      }
+
+      /**
+       * Load decoded AudioBuffer into studio workspace
+       */
+      function loadAudioBuffer(buffer, name) {
+        stopPlayback(true);
+        audioBuffer = buffer;
+        currentFileName = name.replace(/\.[^/.]+$/, '');
+        waveformPeaks = extractWaveformPeaks(buffer, 200);
+
+        trimStart = 0;
+        trimEnd = buffer.duration;
+        pauseOffset = 0;
+
+        trimStartSlider.min = '0';
+        trimStartSlider.max = buffer.duration.toFixed(3);
+        trimStartSlider.value = '0';
+
+        trimEndSlider.min = '0';
+        trimEndSlider.max = buffer.duration.toFixed(3);
+        trimEndSlider.value = buffer.duration.toFixed(3);
+
+        updateTrimUI();
+
+        fileNameDisplay.textContent = name;
+        durationDisplay.textContent = formatTime(buffer.duration);
+        currentTimeDisplay.textContent = '00:00';
+
+        emptyState.classList.add('hidden');
+        playerSection.classList.remove('hidden');
+        exportBtn.disabled = false;
+
+        resizeCanvas();
+        drawVisualizer();
+        showToast(`Loaded "${name}"`, 'success');
+      }
+
+      function updateTrimUI() {
+        trimStartDisplay.textContent = formatPreciseTime(trimStart);
+        trimEndDisplay.textContent = formatPreciseTime(trimEnd);
+        const selectedLen = Math.max(0, trimEnd - trimStart);
+        trimDurationBadge.textContent = `Selected: ${formatPreciseTime(selectedLen)}`;
+      }
+
+      /**
+       * Update Cut Start/End boundaries safely
+       */
+      function setTrimRange(newStart, newEnd) {
+        if (!audioBuffer) return;
+        const maxDur = audioBuffer.duration;
+        trimStart = Math.max(0, Math.min(newStart, newEnd - MIN_TRIM_GAP));
+        trimEnd = Math.min(maxDur, Math.max(newEnd, trimStart + MIN_TRIM_GAP));
+
+        trimStartSlider.value = trimStart.toFixed(3);
+        trimEndSlider.value = trimEnd.toFixed(3);
+        updateTrimUI();
+
+        const curPos = getCurrentPosition();
+        if (curPos < trimStart || curPos >= trimEnd) {
+          const wasPlaying = isPlaying;
+          if (wasPlaying) pausePlayback();
+          pauseOffset = trimStart;
+          currentTimeDisplay.textContent = formatTime(pauseOffset);
+          if (wasPlaying) startPlayback();
+        } else if (isPlaying && sourceNode) {
+          pausePlayback();
+          startPlayback();
+        }
+
+        drawVisualizer();
+      }
+
+      /**
+       * Handle audio file input or drag-and-drop
+       */
+      async function handleFileUpload(file) {
+        if (!file) return;
+        if (!file.type.startsWith('audio/') && !file.name.match(/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i)) {
+          showToast('Please select a valid audio file (MP3, WAV, M4A, OGG, FLAC, AAC).', 'error');
+          return;
+        }
+
+        try {
+          ensureAudioContext();
+          showToast('Decoding audio file...', 'info');
+          const arrayBuffer = await file.arrayBuffer();
+          const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+          loadAudioBuffer(decodedBuffer, file.name);
+        } catch (err) {
+          console.error(err);
+          showToast('Could not decode audio file. Please try another MP3 or WAV.', 'error');
+        }
+      }
+
+      /**
+       * Start audio playback inside [trimStart, trimEnd]
+       */
+      function startPlayback() {
+        if (!audioBuffer || isPlaying) return;
+        ensureAudioContext();
+
+        if (pauseOffset < trimStart || pauseOffset >= trimEnd - 0.01) {
+          pauseOffset = trimStart;
+        }
+
+        sourceNode = audioCtx.createBufferSource();
+        sourceNode.buffer = audioBuffer;
+        sourceNode.playbackRate.value = params.speed;
+        sourceNode.loop = loopCheckbox.checked;
+        sourceNode.loopStart = trimStart;
+        sourceNode.loopEnd = trimEnd;
+
+        // Connect source into parallel Dry + Reverb paths
+        sourceNode.connect(dryGainNode);
+        sourceNode.connect(preDelayNode);
+
+        startTime = audioCtx.currentTime;
+        const remainingInTrim = Math.max(0.01, trimEnd - pauseOffset);
+
+        if (loopCheckbox.checked) {
+          sourceNode.start(0, pauseOffset);
+        } else {
+          sourceNode.start(0, pauseOffset, remainingInTrim);
+        }
+
+        isPlaying = true;
+        updatePlayButtonUI();
+
+        sourceNode.onended = () => {
+          if (isPlaying && sourceNode && !sourceNode.loop) {
+            stopPlayback(true);
+          }
+        };
+
+        startRenderLoop();
+      }
+
+      function pausePlayback() {
+        if (!isPlaying || !sourceNode) return;
+        pauseOffset = getCurrentPosition();
+        try {
+          sourceNode.stop();
+          sourceNode.disconnect();
+        } catch (_) {}
+        sourceNode = null;
+        isPlaying = false;
+        updatePlayButtonUI();
+      }
+
+      function stopPlayback(resetToTrimStart = true) {
+        if (sourceNode) {
+          try {
+            sourceNode.stop();
+            sourceNode.disconnect();
+          } catch (_) {}
+          sourceNode = null;
+        }
+        isPlaying = false;
+        if (resetToTrimStart) {
+          pauseOffset = trimStart;
+          currentTimeDisplay.textContent = formatTime(trimStart);
+        }
+        updatePlayButtonUI();
+        drawVisualizer();
+      }
+
+      function getCurrentPosition() {
+        if (!audioBuffer) return 0;
+        if (!isPlaying) return Math.max(trimStart, Math.min(pauseOffset, trimEnd));
+        const elapsed = (audioCtx.currentTime - startTime) * params.speed;
+        const trimLen = Math.max(MIN_TRIM_GAP, trimEnd - trimStart);
+        const relPos = (pauseOffset - trimStart) + elapsed;
+        if (loopCheckbox.checked) {
+          return trimStart + (relPos % trimLen);
+        }
+        return Math.min(trimEnd, trimStart + relPos);
+      }
+
+      function updatePlayButtonUI() {
+        if (isPlaying) {
+          playIcon.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+          playPauseText.textContent = 'Pause';
+        } else {
+          playIcon.classList.remove('hidden');
+          pauseIcon.classList.add('hidden');
+          playPauseText.textContent = 'Play';
+        }
+      }
+
+      /**
+       * High-DPI responsive canvas sizing
+       */
+      function resizeCanvas() {
+        const rect = waveformWrapper.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        visualizerCanvas.width = rect.width * dpr;
+        visualizerCanvas.height = rect.height * dpr;
+        const ctx = visualizerCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawVisualizer();
+      }
+
+      /**
+       * Render monochrome waveform, cut handles, and playhead
+       */
+      function drawVisualizer() {
+        const rect = waveformWrapper.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+        if (!width || !height) return;
+
+        const ctx = visualizerCanvas.getContext('2d');
+        ctx.clearRect(0, 0, width, height);
+
+        // Centerline
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, height / 2);
+        ctx.lineTo(width, height / 2);
+        ctx.stroke();
+
+        // Subtle live frequency bars behind waveform
+        if (isPlaying && analyserNode) {
+          const freqData = new Uint8Array(analyserNode.frequencyBinCount);
+          analyserNode.getByteFrequencyData(freqData);
+          const barW = width / freqData.length;
+          for (let i = 0; i < freqData.length; i++) {
+            const val = freqData[i] / 255;
+            const barH = val * height * 0.72;
+            ctx.fillStyle = `rgba(255, 255, 255, ${val * 0.12})`;
+            ctx.fillRect(i * barW, height - barH, barW - 1, barH);
+          }
+        }
+
+        if (!audioBuffer || waveformPeaks.length === 0) return;
+
+        const duration = audioBuffer.duration;
+        const startRatio = trimStart / duration;
+        const endRatio = trimEnd / duration;
+        const startX = startRatio * width;
+        const endX = endRatio * width;
+
+        const currentPos = getCurrentPosition();
+        const progressRatio = currentPos / duration;
+        currentTimeDisplay.textContent = formatTime(currentPos);
+
+        // Waveform amplitude bars (uniform styling across the entire track, no shadow/tint/dimming)
+        const totalBars = waveformPeaks.length;
+        const gap = 2;
+        const barWidth = Math.max(1.5, (width - totalBars * gap) / totalBars);
+
+        for (let i = 0; i < totalBars; i++) {
+          const x = i * (barWidth + gap);
+          const barRatio = i / totalBars;
+          const peakHeight = waveformPeaks[i] * (height * 0.80);
+          const y = (height - peakHeight) / 2;
+
+          ctx.fillStyle = barRatio <= progressRatio ? '#ffffff' : '#3f3f46';
+
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(x, y, barWidth, peakHeight, 2);
+          } else {
+            ctx.rect(x, y, barWidth, peakHeight);
+          }
+          ctx.fill();
+        }
+
+        // Draw draggable Start & End vertical handles
+        [
+          { x: startX, align: 'left' },
+          { x: endX, align: 'right' }
+        ].forEach(h => {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(h.x, 0);
+          ctx.lineTo(h.x, height);
+          ctx.stroke();
+
+          const gripW = 12;
+          const gripH = 26;
+          const gripX = h.align === 'left' ? Math.min(width - gripW, h.x) : Math.max(0, h.x - gripW);
+          const gripY = (height - gripH) / 2;
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(gripX, gripY, gripW, gripH, 3);
+          } else {
+            ctx.rect(gripX, gripY, gripW, gripH);
+          }
+          ctx.fill();
+
+          ctx.strokeStyle = '#09090b';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(gripX + gripW / 2, gripY + 6);
+          ctx.lineTo(gripX + gripW / 2, gripY + gripH - 6);
+          ctx.stroke();
+        });
+
+        // Playhead line
+        const playheadX = progressRatio * width;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(playheadX, 0);
+        ctx.lineTo(playheadX, height);
+        ctx.stroke();
+      }
+
+      function startRenderLoop() {
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        function loop() {
+          drawVisualizer();
+          if (isPlaying) {
+            animationFrameId = requestAnimationFrame(loop);
+          }
+        }
+        animationFrameId = requestAnimationFrame(loop);
+      }
+
+      /**
+       * Render trimmed audio offline using the exact same Split-Band 20–60Hz
+       * Sub-Bass + Reverb + Speed/Pitch + Volume Booster + -0.5 dB Limiter chain
+       */
+      async function exportProcessedWav() {
+        if (!audioBuffer) return;
+
+        exportBtn.disabled = true;
+        exportBtnText.textContent = 'Rendering...';
+        showToast('Rendering WAV offline with split-band DSP...', 'info');
+
+        await new Promise(r => setTimeout(r, 40));
+
+        try {
+          const sampleRate = audioBuffer.sampleRate;
+          const isDryNone = params.preset === 'none' || params.mix <= 0;
+          const trimDuration = Math.max(MIN_TRIM_GAP, trimEnd - trimStart);
+          const scaledDuration = trimDuration / params.speed;
+          const tailPadding = isDryNone ? 0.05 : (params.decay + params.predelay + 0.3);
+          const totalDurationSec = scaledDuration + tailPadding;
+          const totalOutputLength = Math.ceil(totalDurationSec * sampleRate);
+
+          const offlineCtx = new OfflineAudioContext(2, totalOutputLength, sampleRate);
+
+          const offSource = offlineCtx.createBufferSource();
+          offSource.buffer = audioBuffer;
+          offSource.playbackRate.value = params.speed;
+
+          const offDryGain = offlineCtx.createGain();
+          const offWetGain = offlineCtx.createGain();
+          const offPreDelay = offlineCtx.createDelay(1.0);
+          const offConvolver = offlineCtx.createConvolver();
+          const offToneFilter = offlineCtx.createBiquadFilter();
+          const offReverbSum = offlineCtx.createGain();
+
+          offToneFilter.type = 'lowpass';
+          offToneFilter.frequency.value = params.tone;
+          offPreDelay.delayTime.value = params.predelay;
+          offReverbSum.gain.value = 1.0;
+
+          if (isDryNone) {
+            offDryGain.gain.value = 1.0;
+            offWetGain.gain.value = 0.0;
+          } else {
+            offDryGain.gain.value = Math.cos(params.mix * 0.5 * Math.PI);
+            offWetGain.gain.value = Math.sin(params.mix * 0.5 * Math.PI) * 1.15;
+          }
+
+          offConvolver.buffer = createImpulseResponseBuffer(offlineCtx, params.decay, params.preset);
+
+          // Connect Source -> (Dry + Reverb) -> ReverbSum
+          offSource.connect(offDryGain);
+          offSource.connect(offPreDelay);
+          offPreDelay.connect(offConvolver);
+          offConvolver.connect(offToneFilter);
+          offToneFilter.connect(offWetGain);
+
+          offDryGain.connect(offReverbSum);
+          offWetGain.connect(offReverbSum);
+
+          // Connect identical Split-Band Crossover (Sub-Bass 20–60Hz || Clean Mids/Highs >110Hz)
+          const offSplit = configureSplitBandNodes(offlineCtx, params.bassDb);
+
+          offReverbSum.connect(offSplit.subLowPass);
+          offSplit.subLowPass.connect(offSplit.subPeakEQ);
+          offSplit.subPeakEQ.connect(offSplit.subSoftClipper);
+          offSplit.subSoftClipper.connect(offSplit.subCompressor);
+          offSplit.subCompressor.connect(offSplit.bandSum);
+
+          offReverbSum.connect(offSplit.highPassMids);
+          offSplit.highPassMids.connect(offSplit.bandSum);
+
+          // Master Volume Booster -> Safety Limiter (-0.5 dB) -> Destination
+          const offBoostGain = offlineCtx.createGain();
+          const offMasterLimiter = offlineCtx.createDynamicsCompressor();
+          offBoostGain.gain.value = params.boost;
+          configureMasterLimiter(offMasterLimiter);
+
+          offSplit.bandSum.connect(offBoostGain);
+          offBoostGain.connect(offMasterLimiter);
+          offMasterLimiter.connect(offlineCtx.destination);
+
+          offSource.start(0, trimStart, trimDuration);
+
+          const renderedBuffer = await offlineCtx.startRendering();
+          const wavBlob = audioBufferToWavBlob(renderedBuffer);
+
+          const isTrimmed = trimStart > 0.01 || trimEnd < audioBuffer.duration - 0.01;
+          const trimSuffix = isTrimmed ? '_cut' : '';
+          const fileName = `${currentFileName}_${params.preset}${trimSuffix}.wav`;
+
+          const url = URL.createObjectURL(wavBlob);
+          const a = document.createElement('a');
+          a.style.display = 'none';
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+
+          setTimeout(() => {
+            if (a.parentNode) document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 500);
+
+          showToast(`Exported "${fileName}"`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('WAV export failed. Please try again.', 'error');
+        } finally {
+          exportBtn.disabled = false;
+          exportBtnText.textContent = 'Export WAV';
+        }
+      }
+
+      /**
+       * Encode AudioBuffer into 16-bit Stereo PCM WAV Blob
+       */
+      function audioBufferToWavBlob(buffer) {
+        const numChannels = buffer.numberOfChannels;
+        const sampleRate = buffer.sampleRate;
+        const format = 1;
+        const bitDepth = 16;
+
+        const left = buffer.getChannelData(0);
+        const right = numChannels > 1 ? buffer.getChannelData(1) : left;
+        const length = left.length;
+
+        const bytesPerSample = bitDepth / 8;
+        const blockAlign = numChannels * bytesPerSample;
+        const dataSize = length * blockAlign;
+        const arrayBuffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(arrayBuffer);
+
+        function writeString(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, format, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitDepth, true);
+        writeString(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        let offset = 44;
+        for (let i = 0; i < length; i++) {
+          const sL = Math.max(-1, Math.min(1, left[i]));
+          view.setInt16(offset, sL < 0 ? sL * 0x8000 : sL * 0x7FFF, true);
+          offset += 2;
+
+          if (numChannels > 1) {
+            const sR = Math.max(-1, Math.min(1, right[i]));
+            view.setInt16(offset, sR < 0 ? sR * 0x8000 : sR * 0x7FFF, true);
+            offset += 2;
+          }
+        }
+
+        return new Blob([arrayBuffer], { type: 'audio/wav' });
+      }
+
+      /**
+       * Switch Acoustic Space preset while preserving Speed, Sub-Bass & Volume Boost
+       */
+      function applyPreset(presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+
+        params.preset = presetKey;
+        params.mix = p.mix / 100;
+        params.decay = p.decay;
+        params.predelay = p.predelay / 1000;
+        params.tone = p.tone;
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          const isMatch = btn.dataset.preset === presetKey;
+          const iconBox = btn.querySelector('.preset-icon');
+          const titleEl = btn.querySelector('.preset-title');
+          const subEl = btn.querySelector('.preset-sub');
+
+          btn.classList.toggle('border-white', isMatch);
+          btn.classList.toggle('bg-white/10', isMatch);
+          btn.classList.toggle('border-studio-border', !isMatch);
+          btn.classList.toggle('bg-studio-card', !isMatch);
+
+          if (iconBox) {
+            iconBox.classList.toggle('bg-white', isMatch);
+            iconBox.classList.toggle('text-black', isMatch);
+            iconBox.classList.toggle('bg-studio-panel', !isMatch);
+            iconBox.classList.toggle('border', !isMatch);
+            iconBox.classList.toggle('border-studio-border', !isMatch);
+            iconBox.classList.toggle('text-studio-muted', !isMatch);
+          }
+
+          if (titleEl) {
+            titleEl.classList.toggle('text-white', isMatch);
+            titleEl.classList.toggle('text-neutral-200', !isMatch);
+          }
+
+          if (subEl) {
+            subEl.classList.toggle('text-neutral-300', isMatch);
+            subEl.classList.toggle('text-studio-muted', !isMatch);
+          }
+        });
+
+        updateImpulseResponse();
+        applyParametersToNodes();
+      }
+
+      /**
+       * Synchronize Speed, Sub-Bass, and Volume Booster sliders to DSP state
+       */
+      function syncControlsToState() {
+        const prevSpeed = params.speed;
+        params.speed = Number(speedSlider.value);
+        params.bassDb = Number(bassSlider.value);
+        params.boost = Number(boostSlider.value) / 100;
+
+        speedValue.textContent = `${params.speed.toFixed(2)}x`;
+        bassValue.textContent = `+${params.bassDb.toFixed(1)} dB`;
+        boostValue.textContent = `${boostSlider.value}%`;
+
+        if (isPlaying && sourceNode && audioBuffer && prevSpeed !== params.speed) {
+          const now = audioCtx.currentTime;
+          const elapsed = (now - startTime) * prevSpeed;
+          const trimLen = Math.max(MIN_TRIM_GAP, trimEnd - trimStart);
+          const relPos = ((pauseOffset - trimStart) + elapsed) % trimLen;
+          pauseOffset = trimStart + relPos;
+          startTime = now;
+        }
+
+        applyParametersToNodes();
+      }
+
+      // --- Event Listeners ---
+
+      audioFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileUpload(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-white', 'bg-white/5');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-white', 'bg-white/5');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileUpload(e.dataTransfer.files[0]);
+        }
+      });
+
+      loadDemoBtn.addEventListener('click', generateDemoSynthBuffer);
+      emptyDemoTrigger.addEventListener('click', generateDemoSynthBuffer);
+
+      playPauseBtn.addEventListener('click', () => {
+        if (!audioBuffer) return;
+        if (isPlaying) {
+          pausePlayback();
+        } else {
+          startPlayback();
+        }
+      });
+
+      stopBtn.addEventListener('click', () => {
+        stopPlayback(true);
+      });
+
+      loopCheckbox.addEventListener('change', () => {
+        if (isPlaying) {
+          pausePlayback();
+          startPlayback();
+        }
+      });
+
+      // Waveform Pointer Dragging & Seeking
+      function getPointerTimeFromEvent(clientX) {
+        const rect = waveformWrapper.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        return ratio * audioBuffer.duration;
+      }
+
+      waveformWrapper.addEventListener('pointerdown', (e) => {
+        if (!audioBuffer) return;
+        const rect = waveformWrapper.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const startX = (trimStart / audioBuffer.duration) * rect.width;
+        const endX = (trimEnd / audioBuffer.duration) * rect.width;
+
+        const hitRadius = 22;
+        const distStart = Math.abs(clickX - startX);
+        const distEnd = Math.abs(clickX - endX);
+
+        if (distStart <= hitRadius || distEnd <= hitRadius) {
+          activeDragHandle = distStart <= distEnd ? 'start' : 'end';
+          suppressNextCanvasClick = true;
+          waveformWrapper.setPointerCapture(e.pointerId);
+        }
+      });
+
+      waveformWrapper.addEventListener('pointermove', (e) => {
+        if (!audioBuffer) return;
+        const rect = waveformWrapper.getBoundingClientRect();
+        const hoverX = e.clientX - rect.left;
+        const startX = (trimStart / audioBuffer.duration) * rect.width;
+        const endX = (trimEnd / audioBuffer.duration) * rect.width;
+
+        if (!activeDragHandle) {
+          const nearHandle = Math.abs(hoverX - startX) <= 22 || Math.abs(hoverX - endX) <= 22;
+          waveformWrapper.style.cursor = nearHandle ? 'ew-resize' : 'pointer';
+          return;
+        }
+
+        const targetTime = getPointerTimeFromEvent(e.clientX);
+        if (activeDragHandle === 'start') {
+          setTrimRange(targetTime, trimEnd);
+        } else if (activeDragHandle === 'end') {
+          setTrimRange(trimStart, targetTime);
+        }
+      });
+
+      function endHandleDrag(e) {
+        if (activeDragHandle) {
+          activeDragHandle = null;
+          try {
+            waveformWrapper.releasePointerCapture(e.pointerId);
+          } catch (_) {}
+        }
+      }
+
+      waveformWrapper.addEventListener('pointerup', endHandleDrag);
+      waveformWrapper.addEventListener('pointercancel', endHandleDrag);
+
+      waveformWrapper.addEventListener('click', (e) => {
+        if (!audioBuffer) return;
+        if (suppressNextCanvasClick) {
+          suppressNextCanvasClick = false;
+          return;
+        }
+        const clickedTime = getPointerTimeFromEvent(e.clientX);
+        const clampedPos = Math.max(trimStart, Math.min(trimEnd - 0.01, clickedTime));
+
+        const wasPlaying = isPlaying;
+        if (wasPlaying) pausePlayback();
+        pauseOffset = clampedPos;
+        currentTimeDisplay.textContent = formatTime(pauseOffset);
+        drawVisualizer();
+        if (wasPlaying) startPlayback();
+      });
+
+      trimStartSlider.addEventListener('input', () => {
+        setTrimRange(parseFloat(trimStartSlider.value), trimEnd);
+      });
+
+      trimEndSlider.addEventListener('input', () => {
+        setTrimRange(trimStart, parseFloat(trimEndSlider.value));
+      });
+
+      // Individual Reset-to-Default Buttons
+      resetTrimBtn.addEventListener('click', () => {
+        if (!audioBuffer) return;
+        setTrimRange(0, audioBuffer.duration);
+        showToast('Cut selection reset to full track', 'info');
+      });
+
+      resetPresetBtn.addEventListener('click', () => {
+        applyPreset('hall');
+        showToast('Acoustic Space reset to Concert Hall', 'info');
+      });
+
+      resetSpeedBtn.addEventListener('click', () => {
+        speedSlider.value = '1.00';
+        syncControlsToState();
+        showToast('Speed & Pitch reset to 1.00x', 'info');
+      });
+
+      resetBassBtn.addEventListener('click', () => {
+        bassSlider.value = '0';
+        syncControlsToState();
+        showToast('20–60Hz Sub-Bass Booster reset to +0.0 dB', 'info');
+      });
+
+      resetBoostBtn.addEventListener('click', () => {
+        boostSlider.value = '100';
+        syncControlsToState();
+        showToast('Volume Booster reset to 100%', 'info');
+      });
+
+      // Global Reset All Button
+      globalResetBtn.addEventListener('click', () => {
+        applyPreset('hall');
+        speedSlider.value = '1.00';
+        bassSlider.value = '0';
+        boostSlider.value = '100';
+        syncControlsToState();
+        if (audioBuffer) {
+          setTrimRange(0, audioBuffer.duration);
+        }
+        showToast('All studio controls reset to default', 'info');
+      });
+
+      // Preset Buttons
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyPreset(btn.dataset.preset);
+        });
+      });
+
+      // Sliders & Export
+      speedSlider.addEventListener('input', syncControlsToState);
+      bassSlider.addEventListener('input', syncControlsToState);
+      boostSlider.addEventListener('input', syncControlsToState);
+      exportBtn.addEventListener('click', exportProcessedWav);
+
+      window.addEventListener('resize', () => {
+        if (audioBuffer) resizeCanvas();
+      });
+    })();
+  </script>
+</body>
+</html>
